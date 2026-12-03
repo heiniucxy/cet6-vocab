@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
-  <title>六级180核心词 · 真人点读</title>
+  <title>六级180核心词 · 词源助记点读</title>
   <style>
     :root {
       --bg: #f6f8fb;
@@ -30,6 +30,12 @@
       --neg-bg: #fef2f2;
       --neg-fg: #b91c1c;
       --badge-bg: #f1f5f9;
+      --mem-bg: #f8fafc;
+      --mem-border: #dbeafe;
+      --etym-tag-bg: #e0e7ff;
+      --etym-tag-fg: #3730a3;
+      --hook-tag-bg: #fef3c7;
+      --hook-tag-fg: #92400e;
       --shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
     }
     html.dark {
@@ -49,6 +55,12 @@
       --neg-bg: #450a0a;
       --neg-fg: #fca5a5;
       --badge-bg: #1e293b;
+      --mem-bg: #0f172a;
+      --mem-border: #1e3a5f;
+      --etym-tag-bg: #312e81;
+      --etym-tag-fg: #c7d2fe;
+      --hook-tag-bg: #451a03;
+      --hook-tag-fg: #fde68a;
       --shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -157,6 +169,16 @@
       color: var(--primary-fg);
       border-color: var(--primary);
     }
+    .btn-pos {
+      background: var(--pos-bg);
+      color: var(--pos-fg);
+      border-color: var(--pos-fg);
+    }
+    .btn-neg {
+      background: var(--neg-bg);
+      color: var(--neg-fg);
+      border-color: var(--neg-fg);
+    }
     .toolbar {
       display: flex;
       flex-wrap: wrap;
@@ -225,6 +247,14 @@
       background: var(--neg-bg);
       color: var(--neg-fg);
     }
+    .mastered-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--pos-bg);
+      color: var(--pos-fg);
+    }
     .masked {
       filter: blur(6px);
       user-select: none;
@@ -235,17 +265,17 @@
     .vocab-list {
       display: flex;
       flex-direction: column;
-      gap: 9px;
+      gap: 10px;
     }
     .vocab-row {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 13px;
       padding: 13px 14px;
       display: grid;
       grid-template-columns: 42px 1.25fr 1.05fr 1.55fr 38px;
       align-items: center;
-      gap: 12px;
+      gap: 10px 12px;
       box-shadow: var(--shadow);
       transition: border-color 0.15s, background 0.15s;
       position: relative;
@@ -255,6 +285,39 @@
       background: var(--card-hover);
       box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
     }
+    .mem-box {
+      grid-column: 1 / -1;
+      background: var(--mem-bg);
+      border: 1px solid var(--mem-border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12.8px;
+      line-height: 1.55;
+    }
+    .mem-line {
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+    }
+    .mem-tag {
+      flex: 0 0 auto;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 6px;
+    }
+    .mem-tag-etym {
+      background: var(--etym-tag-bg);
+      color: var(--etym-tag-fg);
+    }
+    .mem-tag-hook {
+      background: var(--hook-tag-bg);
+      color: var(--hook-tag-fg);
+    }
+    .mem-text { flex: 1; color: var(--text); }
     .idx-num { font-size: 12px; font-weight: 700; color: var(--muted); }
     .zh-meaning { font-size: 14.5px; font-weight: 600; }
     .ex-box { font-size: 13.5px; }
@@ -287,7 +350,7 @@
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 18px;
-      padding: 24px 20px;
+      padding: 22px 20px;
       box-shadow: var(--shadow);
       max-width: 680px;
       margin: 6px auto;
@@ -297,27 +360,96 @@
     .fc-meaning {
       font-size: 18px;
       font-weight: 700;
-      margin: 16px 0;
+      margin: 14px 0 12px;
       padding: 13px 14px;
       border-radius: 12px;
       background: var(--badge-bg);
     }
+    .fc-recall-bar {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .fc-recall-bar .btn { flex: 1; padding: 10px 8px; font-size: 13.5px; }
     .fc-nav {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      margin-top: 20px;
-      padding-top: 14px;
+      margin-top: 12px;
+      padding-top: 12px;
       border-top: 1px solid var(--border);
     }
-    .fc-nav .btn { flex: 1; padding: 10px 8px; }
+    .fc-nav .btn { flex: 1; padding: 9px 8px; }
     .fc-swipe-hint {
       text-align: center;
       font-size: 12px;
       color: var(--muted);
       margin-top: 10px;
     }
+
+    /* Active Recall Quiz Mode */
+    .quiz-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px 18px;
+      box-shadow: var(--shadow);
+      max-width: 680px;
+      margin: 6px auto;
+    }
+    .quiz-progress-bar {
+      height: 6px;
+      background: var(--badge-bg);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px 0 16px;
+    }
+    .quiz-progress-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 16px;
+    }
+    .quiz-opt {
+      text-align: left;
+      cursor: pointer;
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14.5px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+      line-height: 1.45;
+    }
+    .quiz-opt:hover:not(:disabled) { border-color: var(--primary); }
+    .quiz-opt:disabled { cursor: default; }
+    .quiz-opt.correct {
+      background: var(--pos-bg);
+      border-color: var(--pos-fg);
+      color: var(--pos-fg);
+    }
+    .quiz-opt.wrong {
+      background: var(--neg-bg);
+      border-color: var(--neg-fg);
+      color: var(--neg-fg);
+    }
+    .quiz-feedback {
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
     .kbd {
       font-size: 11px;
       padding: 1px 6px;
@@ -352,7 +484,10 @@
       .vocab-row {
         grid-template-columns: 1fr;
         gap: 8px;
-        padding-right: 52px;
+      }
+      .vocab-row > .idx-num,
+      .vocab-row > .word-col {
+        padding-right: 44px;
       }
       .vocab-row .star-btn {
         position: absolute;
@@ -377,9 +512,10 @@
       .search-input { width: 100%; font-size: 16px; }
       select { font-size: 15px; flex: 1; min-width: 120px; }
       .kbd { display: none; }
-      .flashcard { padding: 18px 15px; }
+      .flashcard, .quiz-card { padding: 18px 14px; }
       .fc-word-chip { font-size: 19px; padding: 8px 13px; }
       .fc-meaning { font-size: 16.5px; }
+      .mem-box { font-size: 12.5px; padding: 8px 10px; }
     }
   </style>
 </head>
@@ -387,8 +523,8 @@
   <div class="container">
     <header>
       <div class="title-wrap">
-        <h1>六级 180 核心词 · 真人点读</h1>
-        <div class="sub">稳过 425 冲刺版（每日 18 组 · 470 条真人音频 · 支持离线）</div>
+        <h1>六级 180 核心词 · 词源助记点读</h1>
+        <div class="sub">180 组全词源拆解 + 记忆锚点 + 速记小测 · 470 条真人音频</div>
       </div>
       <div class="header-actions">
         <a class="btn" href="./playbook.html">📘 作战卡</a>
@@ -399,7 +535,7 @@
 
     <div class="status-bar">
       <div class="status-pill">
-        <span id="audioStatus" class="status-text">🎙️ 点击蓝色单词或例句即刻播放真人发音</span>
+        <span id="audioStatus" class="status-text">🎙️ 点单词听真人发音 · 看下方🧬词源与💡助记更牢</span>
         <button id="offlineCacheBtn" class="btn" type="button" style="padding:4px 9px;font-size:12px;" title="把离线音频提前存入手机，断网也能听">📥 离线缓存</button>
       </div>
     </div>
@@ -431,12 +567,14 @@
         <div class="toolbar-group">
           <button id="viewListBtn" class="btn active" type="button">📋 全表点读</button>
           <button id="viewCardBtn" class="btn" type="button">🗂️ 闪卡精刷</button>
+          <button id="viewQuizBtn" class="btn" type="button">🎯 速记小测</button>
+          <button id="memToggleBtn" class="btn active" type="button" title="显示或隐藏词源与助记提示">🧠 词源助记</button>
           <button id="maskBtn" class="btn" type="button">🙈 遮住中文</button>
           <button id="autoPlayBtn" class="btn active" type="button">▶ 连播本组</button>
           <button id="syncBtn" class="btn" type="button" title="导出或导入生词本进度到其他手机/电脑">🔄 同步</button>
         </div>
         <div class="toolbar-group">
-          <input id="searchInput" class="search-input" type="text" placeholder="🔍 搜英文或中文..." />
+          <input id="searchInput" class="search-input" type="text" placeholder="🔍 搜英文、中文或词根..." />
           <select id="accentSelect" title="切换美音/英音">
             <option value="us" selected>🇺🇸 美音 (US)</option>
             <option value="uk">🇬🇧 英音 (UK)</option>
@@ -472,6 +610,8 @@
   <audio id="audioPlayer" referrerpolicy="no-referrer" preload="none" playsinline webkit-playsinline></audio>
 
   <script>
+    const MEMORY = [["concern(关心/牵涉) + -ing；regard(看作/关于，re-回+gard看，同 guard) + -ing → 均由动词演变为介词“关于”。","考场速记：题干里看到 concerning / regarding 直接画等号 = about；放在名词前作形容词时才译“令人担忧的”。"],["account = ac-(去) + count(数/算账) → 拿出一本账来算清楚 → 解释原因、占多少比例。","画面联想：老板让你“对账(account for)”，一要“说明为什么亏了(解释原因)”，二要算“各占百分之几(占比)”。"],["infer = in-(往里) + fer(带，同 transfer) → 从字里行间带出结论(推断)；imply = im-(往里) + ply(折叠，同 reply) → 把话折在里面不直说(暗示)。","防混口诀：作者“藏话折进去”是 imply(暗示)，读者“从里往外推”是 infer(推断)；阅读题干几乎全考 infer。"],["assume = as-(加强) + sume(拿，同 consume 消耗) → 没证据先拿来当真的(假设)；under(在下面) + lying(躺着) → 躺在表面之下的(潜在背后的)。","串记：assume → assumption；underlying 就是“垫在底下的”，看到 underlying assumption = 藏在背后的前提假设。"],["advocate = ad-(朝向) + voc(声音，同 voice 声音) + -ate → 站出来大声替某事发声 → 呼吁、主张；call for = 大喊着要。","熟词桥：voice(声音) → vocal(声乐) → advocate(发声呼吁)；选项里出现 advocate 直接等同于 support/suggest。"],["cite = cit(呼唤/引出，同 excite 唤起情绪) → 把别人说的话唤出来作证(引用)；illustrate = il-(使) + lustr(光亮) + -ate → 照亮道理(举例说明)。","防混：cite(引用，像 recite 背诵引出) ≠ site(地点)；illustrate 记“图画插图 illustration”，画图就是为了举例讲明白。"],["conventional = con-(共同) + vent(来，同 event) + -ional → 大家聚在一起约定的老规矩(传统的)；prevail = pre-(在前) + vail(力量，同 value) → 力量占上风(普遍盛行)。","六级剧本触发词：一看到 conventional / prevailing view，80% 是文章竖起来准备后面推翻的“传统靶子”！"],["refrain = re-(向回) + frain(=rein 马缰绳) → 把马缰绳往回死死勒住 → 忍住不做、克制。","画面感：手痒想刷手机，一把“勒回缰绳(re+rein)”忍住不动；固定搭配 refrain from doing sth."],["fail to = 失败去做 → 没能做到；incapable = in-(否定) + cap(拿/容纳，同 capacity 容量) + -able → 没能力装下/做到。","考场红线：选项里出现 fail to / incapable of 直接大脑替换成 cannot，别被后面的长动词词组带偏方向！"],["rare(稀有的，如牛排三分熟) + -ly；seldom(古英语“少见地”)；hard(艰难地) + -ly → 艰难到几乎做不到。","致命防坑：hardly 不是“努力地”！它和 rarely / seldom 一样都是“隐形 not”，看见立刻把整句当否定句读。"],["little(修饰不可数名词) / few(修饰可数复数)，裸用不带 a 时表示“少到几乎没有”。","口诀：有 a 有一点(a little/a few = 肯定)，没 a 几乎无(little/few = 否定)；六级最爱拿 little impact 考“没影响”。"],["over(从上方越过) + look(看) → 视线从头顶飘过去没落在上面 → 忽视、漏看；take no notice of = 一点不注意。","防坑对比：overlook ≠ look over(仔细检查)！over 在前是“看飘过去了→忽视”，同义秒替 ignore。"],["other(另外的) + than(相比于) → 除了这个之外的别的东西 → 不同于、除了……以外。","替换技巧：在句子里把 other than 直接盖住换成 except / not，比如 reasons other than money = 不是为了钱。"],["rather(宁愿/更倾向) + than(比) → 宁可要前面那个也不要后面那个；instead = in + stead(位置) → 站在它的位置替代它。","防反选铁律：看到 A rather than B，直接把 B 划掉！正确答案肯定站在 A 这边，B 是出题人塞的干扰项。"],["prior 来自拉丁语“更靠前的”(同 primary 首要的、priority 优先事项) + to → 排在……之前。","熟词串记：primary school(小学，最前面的学校) → prior to(在……之前 = before)，听力日期/流程题高频出现。"],["in + terms(条款/界限，同 term 学期/术语) + of → 划定在某个范围/维度里谈 → 在……方面。","翻译提分词：不仅阅读高频，作文写“在……方面”直接套 in terms of (time / cost / health)，自然又稳。"],["regard(看重/顾及) + -less(无、不，同 careless) + of → 一点都不顾及…… → 不管、不论。","拆词秒懂：regard(在意) + less(没有) = 不在意、无论；同义于 no matter what，阅读经常用来排除限制条件。"],["far(很远) + from(离……) → 离那个状态差十万八千里 → 远非、一点也不。","强否定警报：看到 far from satisfactory / ideal，千万别只盯着后面的好词，整句意思是“完全不满意/极不理想”！"],["out of(在……之外) + the question(讨论的议题) → 连上桌讨论的资格都没有 → 绝不可能。","生死一字之差：有 the 是“绝不可能(out of the question)”；没 the 才是“毫无疑问(out of question)”，六级专考有 the 的！"],["leave(留下) + much(一大堆) + to be desired(等待被渴望改进的地方) → 还有一大堆地方让人不满意 → 很不理想。","英式委婉吐槽：直译“留了太多有待改进的”，其实就是在客气地骂“很差劲、远不如预期”，听到立刻判负向(-)。"],["second(排第二) + to(仅次于) + none(没有任何人) → 在任何人之后都不排第二 → 排第一、首屈一指。","双重否定反转：虽然带了个 none，但意思是“没人能排在它前面”，是极强正向词(+) = the very best！"],["turn(翻/拧) + down(向下) → ①把别人的提议/名片翻扣下去(拒绝)；②把音量旋钮往下拧(调小)。","场景记忆：面试完把对方 offer 翻面扣在桌上(turn down = refuse)，听力长对话求职/邀请场景必考！"],["call(喊) + off(离开/脱离) → 喊大家散场离开(取消)；put(放) + off(推开到以后) → 往后放一放(推迟)。","对比秒分：call off = 彻底不办了(cancel)；put off = 改天再办(postpone)，听力改期/取消题最爱把俩混着考。"],["figure(数字/计算，如 figure 图形数字) + out(算出来) → 把一团乱账算出来 → 弄明白、想出办法。","口语高频：听力里老外很少说 understand 或 solve，几乎全说 figure out，耳朵直接把它映射成“搞懂/想出招”。"],["make(让) + ends(两头：月初收入与月底开销) + meet(碰上头) → 收入和支出两头刚好接上 → 收支相抵、勉强糊口。","画面感：裤腰带勒紧，只求月初的工资(一头)能撑到月底账单(另一头)接得上，常和 struggle to 连用。"],["take(收走) + its toll(过路费/伤亡代价，原指敲响丧钟的费用) + on → 在……身上收走惨重代价 → 造成严重损害。","熟词联想：高速收费站叫 toll station，熬夜/压力在身体上收“高额过路费”，就是损耗健康(damage/harm)。"],["fed 是 feed(喂)的过去分词；fed up = 被硬塞喂到喉咙口满了 → 吃撑恶心了 → 厌烦透顶、受够了。","画面记忆：被弹窗广告一直往嘴里硬喂(feed)到吐(up)，就是彻底受够了(be sick/tired of)。"],["worn 是 wear(穿/磨损)的过去分词 + out(彻底耗光) → 像鞋子穿烂磨光一样 → 筋疲力尽的、用旧破烂的。","串记：wear(穿/磨损) → worn out，形容东西是“磨坏了”，形容人就是“电量磨光、累瘫了(= exhausted)”。"],["pay(付钱/回报) + off(彻底结清) → ①还清债务；②之前的付出终于全额结清回款 → 取得好结果、得到回报。","防混：pay off 是好结果(+)“功夫不负有心人”；对比 lay off(裁员) 是坏事(-)，别听串了！"],["cannot + afford(负担得起，来自古英语“向前推进/有财力支撑”) + to → 付不起做某事的代价 → 绝不能。","听力态度：别只会译“买不起”！接动词时 can't afford to lose/ignore = “承担不起丢掉/忽视的后果(万万不能)”。"],["此 sound 并非“声音”，来自古英语 gesund(健康完好，同德语 gesund) → 完好无损的 → 合理的、明智可靠的。","致命熟词僻义：看到 sound advice / sound sleep / safe and sound(安然无恙)，全部记成“靠谱/健康/安稳”，不是声音！"],["dismiss = dis-(离开) + miss(送，同 send/mission 任务) → 挥手把人或说法打发走 → 解雇；对说法不屑一顾、驳回。","熟词串记：mission(派出去的任务) → dismiss(打发走)；阅读里 dismiss a claim/theory = 根本不买账、直接否定。"],["address = ad-(朝向) + dress(拉直，同 direct) → 正面直指问题去理顺(解决/发表演说)；tackle 原指橄榄球“扑倒擒抱” → 下手解决难题。","六级高频义：动词 address the problem / tackle the issue 99% 是“解决问题(= solve/deal with)”，不是写地址！"],["subject = sub-(在下面) + ject(扔，同 project/reject) → 被压在下面承受的 → ①实验受试者；②动词 be subjected to 遭受。","科研高频防坑：科普文里 20 subjects 不是“20门学科”，是“20名参加实验的受试者”！"],["domestic = dom(家/屋顶，同 dome 穹顶、dorm 宿舍) + -estic → 屋檐之内的 → ①家里的(家务)；②自己国家屋檐内的(国内的)。","一词两面：小家是“家庭/家务(domestic violence/chores)”，大家是“国内的(domestic flights 国内航班)”，反义 foreign。"],["odd 原义“多出来的单数/不均等”，复数 odds 指赌局双方赔率差 → 引申为“几率、可能性”；against all odds = 顶着极小赔率(逆境)。","区别单复数：单数 odd = 奇怪的/奇数的；复数 odds = 概率(= chance/probability)，the odds are that... = 很可能……"],["conducive = con-(共同) + duc(引导，同 educate 教育/produce) + -ive → 往好方向引导的(有助于)；facilitate = facil(容易，同 facility 设施) + -ate → 使变容易(促进)。","同义打包：看到 conducive to / facilitate 直接大脑翻译成 help，稳稳的正向金牌词(+)！"],["contribute = con-(共同) + tribute(给予/进贡，同 distribute 分发) + to → 往里添一份力 → 促成、有助于、导致。","中性偏正提示：好事里译“有助于(+)”，坏事里(如 contribute to pollution)译“是……的成因之一”，记住就是“出了一份力”。"],["boost 原为美式口语“从底下往上托一把” → 助推、大幅提升；enhance = en-(使) + hance(拉丁语 altus 高，同 altitude 海拔) → 使提高、增强。","生活联想：手机/游戏里的“加速包/Buff”叫 booster，所以 boost 和 enhance 都是“拉满、加 Buff(+)”。"],["foster 原义“喂养/寄养(同 food)” → 悉心养大(培养/促进)；cultivate = cult(耕种，同 agriculture 农业/culture 文化) + -ivate → 耕耘培育。","画面串记：foster 是“喂养大”，cultivate 是“种地养大”，在教育/社科文章里全用来配“培养习惯/关系/思维”。"],["beneficial = bene(好，同 benefit 好处) + fic(做) + -ial → 带来好处的(有益的)；reward(回报/奖赏) + -ing → 让人觉得有回报的。","词根 bene=好：benefit(好处) → beneficial(有益的)；rewarding 常和 tiring 并列，考“虽累但值得做、有成就感”。"],["thrive 来自古诺尔斯语“抓住并长壮” → 茁壮成长、兴旺；flourish = flour(花，同 flower) + -ish → 像花一样盛开 → 繁荣昌盛。","秒记 flourish：里面就藏着 flower(花) 的变体 flour，花朵绽放就是“蓬勃发展、欣欣向荣(+)”。"],["promise(承诺/预示好兆头) + -ing → 预示着好未来的(有前景的)；construct(建造，con-共同+struct建，同 structure) + -ive → 建设性的。","态度题常客：promising = 未来可期；constructive criticism = 建设性批评（不是瞎骂，是帮着把事建好，属正向词）。"],["feasible = feas(做，同 fact/factory 做) + -ible(可……的) → 能做得到的(切实可行的)；practical = practice(实践) + -al → 讲求实际的。","记法：feasible 读音像“非走不可/费事不”，拆词就是“可做的”，选项里和 possible / workable 互为同义替换。"],["appeal = ap-(朝向) + peal(呼唤/敲钟声) → 钟声把人吸引过来、向人呼吁；+ -ing → 令人心动的、吸引人的。","词性区分：动词 appeal to sb. = 吸引某人/向某人呼吁；形容词 appealing = attractive(有吸引力的)，常考外观/工作条件。"],["detrimental = de-(向下) + tri(磨损，同 try 磨炼) + -mental → 把东西往下磨损掉的(有害的)；adverse = ad-(朝) + vers(转，同 reverse 反转) → 逆着你转的(不利的)。","负向铁搭档：detrimental / adverse 一出现直接标大红叉(-)，等价于 harmful / bad，常考 adverse effects。"],["under(在底下) + mine(挖矿/埋地雷) → 在房子地基下面挖矿洞、埋地雷 → 暗中削弱、从根基破坏。","画面太强了：under(底下) + mine(矿/地雷) = 暗中挖墙脚！六级阅读负向最高频动词，见一次记一辈子。"],["impair = im-(使) + pair(变差，非“一双”，来自拉丁语 pejor 更差) → 使变差、受损；damage 来自拉丁语 damnum(损失)。","巧记防混：把“一双(pair)”硬生生拆了(im-)，自然就“损坏/损伤”了；常考 impair memory / hearing / health。"],["deteriorate = deterior(拉丁语“更差”，对比 interior 内部/exterior 外部) + -ate(动词后缀) → 一步步变差 → 恶化。","同族对照：interior(内) / exterior(外) / superior(更优) / deteriorate(变得更劣→恶化)，等价于 worsen / get worse。"],["hinder = hind(在后面，同 behind) + -er → 在后面扯住后腿 → 阻碍；obstacle = ob-(迎面挡住) + sta(站，同 stand) + -cle → 迎面挡在路上的东西(障碍)。","词根秒通：behind(后面) → hinder(拖后腿阻碍)；ob-(挡) + stand(站) → obstacle(拦路虎/障碍物)。"],["exploit = ex-(向外) + ploit(折叠，同 unfold 展开) → 摊开用尽全部价值 → ①开发利用(资源)；②对人用尽价值就是“压榨剥削”。","看对象判好坏：exploit solar energy 是“开发利用”，但六级考得最多的是 exploit workers/users = “压榨、利用弱点”(-)。"],["vulnerable = vulner(拉丁语“伤口”) + -able(容易……的) → 容易留伤口的 → 脆弱的、易受伤害/攻击的。","固定搭配：be vulnerable to sth.(极易受到……伤害)，听力科普讲老人/孩子/生态时必考词。"],["vicious = vice(恶习/缺点，对比 virtue 美德) + -ious → 邪恶糟糕的；cycle(圆圈/循环，同 bicycle) → 越转越糟的恶性循环。","对比记忆：vice(恶) → vicious cycle(恶性循环)；反义是 virtuous cycle(良性循环)，作文写社会问题也能用！"],["superficial = super-(在上面) + fic(=face 表面) + -ial → 只停留在最表面那一层的 → 肤浅的、表面的。","拆词直接看穿：super(上面) + face(表面) = 只浮在表面，不深入！常考社媒点赞/浅层社交 superficial。"],["attribute = at-(朝向) + tribute(给予，同 contribute) → 把原因算到某件事头上 → 归因于；名词译“属性特征”。","方向别搞反：A be attributed to B = A 是由 B 引起的(A 是结果，B 是原因)，直接把 be attributed to 译成“归因于/因为”。"],["stem 原义“植物的茎干”，stem from = 像枝叶从茎干长出来一样(源于)；arise = a- + rise(升起) + from → 从……中产生。","因果同义组：stem from = arise from = result from = come from，后面紧跟的永远是“根源/原因”。"],["trigger 原义“手枪扳机” → 扣动扳机瞬间引爆(引发、触发)；give rise to = 让……站起来冒头(导致、引起)。","画面感：手指一扣“扳机(trigger)”，事件瞬间爆发！与 stem from 方向相反，trigger 后面跟的是“结果”。"],["result(结果) + in(进入) → 最终落入某种结果(导致)；bring(带来) + about(周围发生) → 促使……发生、带来变化。","生死分清 in/from：result in 后接“结果”(导致)；result from 后接“原因”(源于)。记法：from=从……来(原因)。"],["render = rend(给回，同 surrender 投降交出) → 使某物变成某种状态 → 使变得(= make)。","阅读提速技巧：只要看到 render + 宾语 + 形容词（如 render it useless），直接替换成 make it useless，一秒看懂！"],["enable = en-(动词前缀“使……”) + able(能够的) → 使某人能够做某事。","构词规律：en- 加形容词常表“使变成”，如 enrich(使丰富)、enlarge(放大)、enable(使能够)，作文万金油动词！"],["compel = com-(共同/强力) + pel(推，同 expel 赶走、propel 推进) → 强力推着你往前走 → 迫使、强迫。","词根 pel=推：expel(往外推→开除)，compel(硬推→迫使)；顺带记 compelling = 让人不得不服的、引人入胜的。"],["impose = im-(在上面) + pose(放，同 position 位置) → 硬生生压放在别人头上 → 把（税/规则/观点）强加于(on)。","词根 pose=放：expose(放出去→暴露)，compose(放一起→组成)，impose on(往头上硬压→强加/征税)。"],["deprive = de-(去掉) + prive(私人的，同 private 私有) → 把别人私有的东西拿走 → 剥夺。","防混对比：deprive sb. of sth.(把私产拿走→剥夺)；derive from(river 河流发源→源自)，少个 p 意思差十万八千里！"],["drama(戏剧) + -tic + -ally → 像戏剧转折一样剧烈(大幅度地)；consider(考虑) + -able → 值得慎重考虑的量(相当大的、显著的)。","防坑：considerable(数量相当大的) ≠ considerate(体贴周到的)；看到 dramatically / considerably = 大幅变化。"],["slight(纤细微小的) + -ly → 程度非常轻微地、稍微。","程度题陷阱：原文是 rose dramatically(暴涨)，选项偷偷改成 rose slightly(微涨)就是典型程度偷换错项！"],["inevitable = in-(不) + e-(出) + vit(避开，来自拉丁语 vitare) + -able → 怎么也躲不出去的 → 不可避免的。","逻辑串联：in-(不) + evitable(可避免的) = 必然发生(= unavoidable)；常在科普/社会趋势题里表“挡不住的大势”。"],["eliminate = e-(出) + limin(门槛，同 limit 界限) + -ate → 一脚踢出门槛外面 → 彻底消除、淘汰。","画面+考场警报：踢出 limit 门槛就是“清零消除”；选项里若出现 eliminate all... 往往过于绝对，务必回原文核对！"],["curb 原义“路缘石/马勒环” → 像马路牙子挡住车轮不冲出去 → 遏制、控制；restrain = re-(向回) + strain(拉紧) → 往回拉紧控制住。","高频搭配：curb / restrain 后面接的几乎都是坏趋势（pollution / inflation / crime），意思就是“刹住车”。"],["relieve = re-(再) + lieve(轻，同 lift 举起) → 重新变轻(缓解)；alleviate = al-(加强) + levi(轻，同 lever 杠杆/elevate 抬升) + -ate → 减轻。","同源双胞胎：俩词中间都藏着“轻(lieve / levi)”！都是把身上的重担/痛苦变轻，2026年6月刚考过 alleviate！"],["compensate = com-(共同) + pens(称重/花钱，同 expense 花费、pension 养老金) + -ate → 在天平另一头加砝码称平 → 弥补、补偿。","词根 pens=称重/钱：expense(花出去的钱)，compensate for(加钱/加努力把天平补平→弥补不足)。"],["reverse = re-(向回) + vers(转，同 adverse 不利、version 版本) → 掉头往反方向转 → 逆转、彻底扭转。","生活秒记：汽车倒车挡就是 R 挡(Reverse)，音乐/趋势开倒车就是“逆转”，常考 reverse the trend。"],["decline = de-(向下) + cline(倾斜，同 incline 倾向) → 坡度往下滑 → 下降、衰退、婉拒；shrink 原义“受热/遇冷缩水” → 萎缩减少。","双义提醒：decline 既考“数量下降(sharp decline)”，也在听力对话里考“礼貌拒绝(= politely refuse)”。"],["cognitive = cogn(知道/认识，同 recognize 认出、ignore 不知道) + -itive → 与大脑认识思考有关的 → 认知的。","熟词桥：recognize(re再 + cogn知道 = 认出来) → cognitive(认知的)，心理学/脑科学 Section C 讲座第一常驻词！"],["bias 原指草地滚球里的“偏心斜球” → 天生往一边歪(偏见/偏差)；prejudice = pre-(预先) + jud(判断，同 judge 法官) → 没了解就先下判断(偏见)。","拆词太准了：pre(提前) + judge(审判) = 未审先判(偏见)；听力研究常讲 cognitive bias(认知偏差)。"],["perspective = per-(穿透) + spect(看，同 inspect 检查、respect 尊重) + -ive → 穿透表面看问题的角度 → 视角、看法。","词根 spect=看：expect(往外看→期待)，respect(回头再看→尊重)，perspective(看问题的视角 = view/angle)。"],["perceive = per-(完全) + ceive(抓，同 receive 收到) → 大脑抓住并理解到 → 感知、看待；名词 perception(看法/认知)。","同族打包：receive(收到)、deceive(骗)、perceive(感知到)；阅读里 perceive A as B = 把 A 看作 B。"],["self(自我) + esteem(看重/估价，同 estimate 估算) → 对自己价值的看重程度 → 自尊心、自我价值感。","串记：estimate(估价) → self-esteem(给自己估价有多高 = 自尊心)，心理学讲座谈社媒/表扬时高频出现。"],["anxiety 来自 anxious(焦虑的，词根 ang- 勒紧/窒息，同 anger 愤怒)；distress = dis-(分开) + stress(压力拉紧) → 被压力撕扯的痛苦困扰。","熟词串记：anxious → anxiety；stress(压力) → distress(深度痛苦焦虑)，两个词都属于典型心理负向词(-)。"],["frustrate = frustra(拉丁语“徒劳白费”) + -ate → 努力白费后的挫败懊恼；discourage = dis-(去掉) + courage(勇气) → 勇气没了(泄气)。","秒懂 discourage：把 courage(勇气) 抽掉就是“泄气”；frustrated 记“努力扑空、憋屈挫败”。"],["over(盖过头顶) + whelm(古英语“翻扣淹没”) → 像巨浪劈头盖脸淹没过来 → 压力山大的、不知所措的。","画面记忆：作业和 DDL 像海啸一样盖过头顶(over)，整个人被淹没了就是 overwhelmed！"],["obsess = ob-(在外面围住) + sess(坐，同 session 会议/seat) → 邪念像围城一样天天蹲坐脑子里赶不走 → 痴迷、过分执着。","搭配速记：be obsessed with(痴迷于……)，常带贬义(-)指“魔怔了一样过分迷恋”，比如对手机/瘦身/速度的执念。"],["reluctant = re-(往回) + luct(挣扎，拉丁语 luctari 摔跤) + -ant → 边往后退边挣扎着不肯去 → 不情愿的、勉强的。","高频考法：be reluctant to do sth. = unwilling to do(不想干)，别和“拒绝”混，它是“心里一百个不乐意”。"],["tend(倾向/朝向，同 extend 延伸、trend 趋势) + to；prone 原义“脸朝下趴着倾斜的” → 身体往前倾容易摔进去 → 易于……的。","态度区别：tend to 中性(往往会)；prone to 后面常跟坏事(如 prone to errors / accidents 容易出错/出事故)。"],["motivate = mot(动，同 motion 运动、motor 马达) + -ivate → 给大脑装上马达让它动起来 → 激励、驱动；motivation = 内驱力。","词根 mot=动：movie / motor / emotion(心在动→情绪) / motivate(推着动→激励)，写教育类作文也极好用。"],["satisfy(满足，satis 足够) → satisfaction(满意)；fulfill = full(满) + fill(填满) → 把心愿填得满满的 → 实现、成就感。","拆词直接懂：full + fill = 填满！job fulfillment / satisfaction 是职场和幸福感文章里的最高频正向词(+)。"],["empathy = em-(进入里面) + path(感受/痛苦，同 sympathy 同情、pathology 病理) + -y → 钻进别人心里去感受 → 共情、感同身受。","区分 sympathy：sympathy 是站旁边“同情可怜”，empathy 是钻进去“换位共情”，六级人际心理文特别爱考！"],["isolate = isol(=island 岛屿) + -ate → 变成一座孤岛 → 孤立的；detachment = de-(脱离) + tach(贴上，反义 attach 附着) + -ment → 抽离冷漠。","绝妙词源：isolate 真的和 island(岛) 同源！attach(贴紧) 的反义就是 detach(撕开脱离→冷漠疏离)。"],["chronic = chron(时间，同 synchronize 同步、chronology 年表) + -ic → 拖了很长时间的 → 长期的、慢性的。","联想记忆：chron = 时间，拖时间久了不愈就是“慢性病(chronic disease)/长期痛苦(chronic stress)”，反义 acute(急性的)。"],["rational = ratio(比例/理性计算) + -nal → 按逻辑算账的(理性的)；intuitive = in-(向内) + tuit(看，同 tutor 导师看着学生) + -ive → 一眼看透的(直觉的)。","反义配对：rational(理性算计) vs intuitive(凭直觉秒懂)，心理学讲座常对比“理性脑 vs 直觉脑”。"],["resilience = re-(反弹回) + sil(跳，同 salmon 跳跃的鲑鱼) + -ience → 压下去又能弹回来 → 心理韧性、复原力；persist = per-(始终) + sist(站) → 一直站着不倒(坚持)。","画面感：像弹簧一样被生活按扁又“弹回来(re+跳)”就是 resilience，近三年六级正能量主题超高频词！"],["skeptical 来自希腊语 skeptesthai(仔细端详、不轻信) → 持怀疑态度的；doubt(怀疑) + -ful → 满心怀疑的。","态度题必识：skeptical 并非“激烈反对”，而是“先打个问号、持怀疑态度”，科研/新闻类态度题高频正解。"],["critical 来自希腊语 kritikos(能做裁决判断的，同 crisis 危机转折点) → ①爱挑刺评判的(批判的)；②决定生死转折的(至关重要的)。","双义必背：be critical of = 批评指责(-)；be critical to = 极其关键(= crucial/vital)，看介词 of 还是 to 秒分！"],["cautious = caut(小心防备，同 caution 警告牌) + -ious → 小心翼翼、谨慎的。","态度题金牌正解：六级学者极少走极端，对新技术/新政策最爱持 cautious(谨慎) 或 cautiously optimistic(审慎乐观) 态度！"],["optimistic = optim(拉丁语“最好”，同 optimal 最佳) + -istic → 总往最好处想(乐观)；pessimistic = pessim(拉丁语“最坏”) + -istic → 总往最坏处想(悲观)。","词首秒分：opt- 像“向上/OK/最佳(optimal)”= 乐观；pess- 像“啪摔(拍死)”= 悲观。"],["objective = object(客观存在的事物/目标) + -ive → 只看客观事物本身、不带个人情绪 → 客观公正的；名词也指“目标”。","反义对比：subjective(subject 主体→主观的) vs objective(object 客体→客观的)；新闻/学术态度题常考 objective。"],["indifferent = in-(不) + different(有区别的) → 好坏成败在他眼里“毫无区别” → 漠不关心的、冷漠的。","态度题秒杀规矩：如果作者特意写了一整篇文章讨论某件事，他绝不会对它“漠不关心”，所以 indifferent 95% 直接排除！"],["enthusiastic 原指古希腊“神灵附体般狂热” → 充满热情的；passionate = passion(激情/热爱) + -ate → 满怀热爱的。","正能量识别：enthusiastic 看着长，抓中间的“神采飞扬/热忱”，与 passionate、supportive 同属强正向态度(+)。"],["vague 来自拉丁语 vagus(四处游荡不定的，同 wander) → 飘忽不定、含糊不清的；ambiguous = ambi-(两头，同 ambient) + ig(走) → 两头都能说通(模棱两可)。","防混：vague(模糊不清) ≠ vogue(时尚杂志)；ambiguous 记 ambi=两面，一句话能两面解释就是“有歧义/含糊”。"],["controversial = contro-(相反，同 contrary) + vers(转) + -ial → 双方观点转着圈对着干 → 有争议的。","一串记住：contrary(相反) + reverse(反转) → controversial(对着干的→充满争议的)，社会热议题必考词。"],["exaggerate = ex-(向外) + agger(堆成土堆) + -ate → 把小事越堆越高吹成山(夸大)；over(过度) + state(陈述) → 说过头了(言过其实)。","巧记 exaggerate：中间像“一个大鹅蛋(egg)”被吹成鸵鸟蛋 → 夸大其词；与 overstate 互为完美同义词。"],["under(在底下/低) + estimate(估算) → 低估；over(在上面/高) + estimate(估算) → 高估。","阅读高频反套路：文章最爱说“人们常常 overestimate A 而 underestimate B”，看清前缀 under/over 绝不选反！"],["justify = just(公正合理的，同 justice 正义) + -ify(动词后缀“使……化”) → 使某事显得公正合理 → 证明……有理、替……辩护。","熟词桥：justice(正义) → justify(证明正当)；比如 justify the high cost = 证明花这么多钱是值当/合理的。"],["acknowledge = ac-(去) + know(知道) + -ledge(同 knowledge 知识) → 公开表示自己知道这个事实 → 承认、致谢。","中间藏着熟词：直接看见 know + knowledge！在转折段常考“虽然作者承认(acknowledge)它有好处，但(but)……”。"],["question 作动词 = 打上大问号(质疑)；challenge 作动词 = 扔手套发起挑战(质疑、挑战旧结论)。","熟词动词化：阅读选项里看到 question / challenge a theory，直接等同于 doubt / cast doubt on(怀疑/推翻)。"],["conflict = con-(共同) + flict(撞击，同 inflict 施加打击) → 撞在一起(冲突/矛盾)；contradict = contra-(反) + dict(说，同 dictionary 词典) → 反着说(反驳/相矛盾)。","词根 dict=说：dictionary(词典)、predict(提前说→预测)、contradict(对着反着说→反驳/矛盾)。"],["endorse = en-(在上面) + dorse(背部，拉丁语 dorsum) → 在支票/文件背面签字背书 → 赞同、公开支持、代言；approve of = 批准赞成。","金融词源秒记：支票背面(dorse)签字就是“背书担保”，明星给品牌背书叫 endorsement，态度题中 = strongly support(+)。"],["with(带着) + reservation(保留/预订，re-回 + serve 留存) → 心里往回留了一手、没全盘接受 → 持保留态度。","审慎类态度王牌：和 cautious 一样是六级最爱用的中性偏慎态度答案，不是“订餐厅”，是“有所保留”！"],["mis-(错误，同 mistake) + conception(概念，来自 concept) → 错误观念(误区)；mis-(错) + interpret(口译/解释) → 误解。","六级首段高频套路：看到 common misconception，紧跟后面一定会出现一个反转真相，专门出第 1 题或主旨题！"],["participate(part 部分 + cip 拿 → 拿一份参与) + -ant(人) → 参与者；respond(回应) + -ent(人) → 问卷受访者。","科研双人组：做实验的人叫 participants / subjects，填问卷回答问题的人叫 respondents，看见立刻定位“实验方法段”。"],["investigate = in-(进入) + vestig(脚印，同 vestige 遗迹) + -ate → 顺着脚印一路追踪 → 调查研究；survey = sur-(在上方) + vey(看，同 view) → 纵览调查。","画面感：福尔摩斯顺着脚印(vestige)查案就是 investigate；survey 既可作名词“民意问卷”，也可作动词“调查”。"],["find(发现) + -ings(复数名词，指找出来的东西) → 科研实验里找出来的一系列成果 → 研究发现、调查结论。","阅读定位灯塔：在长篇或仔细阅读里，一看见 findings / results / conclusion，紧跟其后的那句话 80% 就是答案句！"],["demonstrate = de-(完全) + monstr(展示，同 monster 让人惊奇围观的怪物) + -ate → 演示证明；reveal = re-(揭开) + veal(=veil 面纱) → 揭开面纱(揭示)；indicate = in- + dic(指) → 指出表明。","三剑客打包：demonstrate / reveal / indicate 在实验文里全等于 show(表明)！记 reveal = 揭开新娘面纱(veil)。"],["verify = ver(真实，同 very 确实) + -ify(使) → 检验是否真实(核实/证实)；confirm = con-(加强) + firm(坚固，同 firm 坚定) → 使结论站稳脚跟(确认证实)。","生活秒记：收验证码叫 verification code(verify 核实身份)；订机票点 confirm(确认坚固无误)。"],["mechanism = mechan(机器，同 machine 机器、mechanic 机械师) + -ism → 像机器齿轮一样运转的内在原理 → 机制、机理。","熟词变形：machine(机器) → mechanism(机制)；科普文讲大脑/睡眠/经济怎么运转时必用这个词。"],["factor = fact(做，同 factory 工厂) + -or(起作用的东西) → 在幕后促使结果做成的原因 → 因素、要素。","听力定位词：讲座里听到 key / major factor，后面紧跟的并列名词就是原因题的直接考点！"],["correlation = cor-(共同，同 co-) + relation(关系) → 两个数据共同变化的关系 → 相关性、关联。","科普经典考点：六级科研文极爱提醒 correlation is not causation（“有相关性不等于有因果关系”），看懂这词直接秒杀逻辑题！"],["accurate = ac-(加强) + cur(关心/细致，同 cure/care) + -ate → 做得极细致无差错(准确的)；precise = pre-(提前) + cise(切，同 scissors 剪刀) → 切得一丝不差(精确的)。","词根联动：care → accurate(准确)；cut/scissors → precise(精准切分)，常用于评价测量、数据和预测。"],["reliable = rely(依赖) + -able(可……的) → 值得依赖的(可靠的)；convince = con-(完全) + vince(征服，同 victory 胜利) + -ing → 彻底把人说服的(有说服力的)。","熟词拆解：rely on(靠得住) → reliable；victory(赢) → convincing(赢得听众信服→有说服力)。"],["flaw 原指石块/布匹上的“裂痕/瑕疵” → 方案或实验的缺陷；limitation = limit(限制) + -ation → 局限性。","讲座尾题大王：Section C 最后一题如果问“这项研究有什么问题”，选项里带 flaw / limitation / small sample 的十有八九中！"],["system(系统) + -atic → 成体系有条理的(系统的)；comprehensive = com-(全) + prehend(抓住，同 reading comprehension 理解) + -ive → 全部包揽抓住的(全面的)。","熟词升级：阅读理解叫 comprehension，全抓住就是 comprehensive(全面综合的)，注意别和 comprehensible(可理解的) 搞混！"],["assess = as-(在旁边) + sess(坐，拉丁语税务官坐在旁边估税) → 评估、评定；evaluate = e-(出) + valu(价值，同 value) + -ate → 评出价值(评价)。","一秒记住：evaluate 中间明晃晃写着 value(价值)！assess 和 evaluate 完全互换，教育/测评文高频出现。"],["predict = pre-(预先，同 preview 预习) + dict(说，同 dictionary) → 事情发生前先说出来 → 预测、预言。","词根复用：记住 pre-(提前) + dict(说) = predict(预测)，同根还有 contradict(反着说→反驳)、indicate(指出)。"],["phenomenon 来自希腊语 phainein(显现发光，同 phantom 幻影) → 眼睛能看到的显著事情 → 现象（复数 phenomena）。","复数防坑：phenomenon 是单数，phenomena 是复数；作文开头写“……已成为一种普遍现象”可直接用 a common phenomenon。"],["autonomous = auto-(自己，同 automatic 自动) + nom(法则，同 economy) + -ous → 自己管自己的(自主的/自动驾驶的)；virtual = virt(力量/实质) + -ual → 实质上等同但非实体的(虚拟的)。","科技热词：2026年6月刚考过 autonomous vehicles(自动驾驶汽车)！VR 就是 Virtual Reality(虚拟现实)。"],["evolve = e-(向外) + volve(滚/展开，同 revolve 旋转、involve 卷入) → 像画卷一点点向外展开 → 演变、进化；gene(基因) + -tic → 基因的、遗传的。","串记：involve(卷进去→涉及) vs evolve(往外展开→进化演变，名词 evolution)；genetic 直接认前四个字母 gene(基因)！"],["available = a- + vail(有价值/有用，同 value) + -able → 能派上用场的 → 可获得的、可用的；人有空档可用就是“有空的”。","两场景秒切：说资源/职位/药品是“能买到/能用上”，在听力约时间对话里说 I'm not available = “我没空”。"],["prior(更靠前的) + -ity(名词) → 优先事项；+ -ize(动词化) → 把某事排到最前面(优先考虑)。","一词三连：prior to(在……前) → priority(头等大事) → prioritize(优先处理)，职场规划/消费者选择文必考。"],["produce(生产) → product(产品) → productivity(单位时间产出多少 → 生产率/工作效率)；efficient = ef-(出) + fic(做) + -ent → 做得出活的 → efficiency(效率)。","职场阅读双星：讲加班、午睡、居家办公、AI 工具的文章，绕不开 boost productivity / improve efficiency。"],["flexible = flex(弯曲，同 reflect 折回反射) + -ible(可……的) → 能自由弯曲不折断的 → 灵活的、有弹性的。","生活联想：手机折叠屏叫 flexible screen，职场 flexible hours / schedule = 弹性工作时间，都是正向加分词(+)。"],["work(工作) + load(负荷/载重，如 download 下载) → 工作量；burn(烧) + out(烧尽) → 像蜡烛烧光一样 → 职业倦怠、彻底累垮。","画面太直观：load 是卡车载重，workload 就是扛在肩上的活；burn out = 整个人烧干冒烟了，现代职场高频负向词(-)。"],["colleague = col-(共同) + league(联盟/同盟，同 NBA League) → 同一个联盟里共事的人(同事)；supervisor = super-(在上方) + vis(看，同 visit/vision) + -or → 在上面看着管你的人(主管)。","词根秒破：NBA 联盟(league)里一起上班的是 colleague；super(上面) + vis(看) = 盯着你干活的主管/导师 supervisor！"],["recruit = re-(再次) + cruit(生长，同 increase 增长) → 补充新鲜血液进来成长(招聘/新兵)；lay(放) + off(离开岗位) → 让员工离开岗位(裁员解雇)。","正反对比：recruit = 招人进门(hire)；lay off = 裁人出门(fire)，听力职场新闻最爱把这俩放一起考经济冷暖。"],["prospect = pro-(向前) + spect(看，同 perspective) → 向前望去的景象 → 前景、展望；qualification = qualify(使合格，来自 quality 品质) + -ation → 资质、资格条件。","词根复用：pro-(向前) + spect(看) = 往前看的前景(job prospects)；quality(质量) → qualification(硬资格/学历证)。"],["collaborate = col-(共同) + labor(劳动) + -ate → 一起干活(合作协作)；compromise = com-(共同) + promise(承诺) → 双方互相承诺各退一步(妥协、折中)。","绝佳拆解：col + labor(劳动) = 合作；com + promise(承诺) = 互相让步达成妥协（注意作动词也可表“损害危及安全”）。"],["commit = com-(共同) + mit(送/交出，同 submit 提交) → 把心交出去投入/承诺(commitment)；dedicate = de-(完全) + dic(宣布奉献) + -ate → 郑重献身于(致力于)。","搭配牢记：fulfill a commitment(信守承诺)；be dedicated to doing sth.(致力于……，注意 to 是介词后接 -ing！)。"],["implement = im-(进) + ple(填满，同 complete 完成) + -ment → 把纸面计划填满落实成行动(实施执行)；initiative = init(开始，同 initial 最初的) + -ative → 率先发起的新举措、主动性。","2026真题热词：initial(最初的) → initiative(带头发起的新举措)；看到 implement a policy/initiative = 落地执行！"],["auto(自动) + -mation → 机器自动运转(自动化)；innovation = in-(进入) + nov(新，同 novel 新奇的/小说) + -ation → 引入新东西(创新)。","词根 nov=新：novel(新奇的/长篇小说)、renovate(翻新)、innovation(创新)，科技商业阅读每场必现。"],["incentive = in-(进入) + cent(唱，拉丁语 cantare，同 chant 吟唱) + -ive → 像号角歌声一样鼓舞士气 → 激励措施、经济诱因。","商业高频义：别只记“鼓舞”，在经济文章里 financial/tax incentive 就是“给钱/减税让你有动力去干的甜头/诱因”。"],["finance(金融财政，词根 fin 结束→结清账款) + -ial → 财务金融的；budget 原指古法语“装钱的小皮袋(bougette)” → 袋子里的钱数 → 预算。","趣味词源：budget 本来是英国财政大臣提的“小皮包”，打开包看有多少钱能花就是“预算”；on a tight budget = 手头紧。"],["economy(经济/节约) + -ical → 省钱实惠的；afford(买得起) + -able → 买得起的、价格亲民的。","高频易混：economic = 经济(学)上的(economic growth)；economical = 省钱划算的(economical car)，多个 al 更“抠门省钱”！"],["profit = pro-(向前) + fit(做，同 benefit) → 做买卖多赚出来的(利润)；wage(按时/按周发给工人的工资)；revenue = re-(回) + ven(来，同 come) → 卖货流回来的全部进账(总营收/税收)。","财务三分法：revenue(进账流水总营收) − 成本 = profit(净赚利润)；wage(工人时薪/周薪) vs salary(白领月薪/年薪)。"],["fund = fund(底部/根基，同 foundation 基础) → 托底的钱(资金/动词：出钱资助)；invest = in-(进) + vest(穿衣服，同 vest 背心) → 把钱像穿衣一样披进项目里(投资)。","熟词动词化：fund 在六级常作动词！比如 fund a project / fund education = “出钱资助”，别只当名词基金看。"],["recession = re-(向回) + cess(走，同 access 进入/process 过程) + -ion → 经济往回倒退走(经济衰退)；inflation = in-(往里) + flat(吹气，同 inflate 充气) + -ion → 钱印太多吹胀了(通货膨胀)。","画面绝配：re+走 = 倒退(recession 衰退)；往气球里吹气膨胀 = 物价吹上天(inflation 通胀)，经济新闻双煞(-)。"],["property = proper(专属于某人的) + -ty → 专属你的财产、房产；consumption = consume(消耗/消费，con-全+sume拿光) + -tion → 消费、消耗量。","串记：consume(花光/吃光) → consumer(消费者) → consumption(消费/能耗)；property 既指“房产地产”，也指“知识产权”。"],["ethical = eth(习俗/品格，希腊语 ethos) + -ical → 合乎社会伦理的；moral = mor(风俗习惯) + -al → 道德的。","科技文高频：AI、基因编辑、人造皮草、数据隐私文章里，ethical concerns / issues = “伦理道德顾虑”。"],["regulate = regul(尺子/规则，同 regular 规则的、ruler) + -ate → 拿尺子立规矩管起来(监管规范)；legislation = leg(法律，同 legal 合法的) + -lation → 制定法律(立法)。","熟词桥：regular(规律) → regulate(监管) → regulation(法规)；legal(合法) → legislation(立法)，政策类文章必背！"],["abuse = ab-(偏离正轨) + use(使用) → 歪着用、胡乱对待(滥用/虐待欺凌)；harass(反复骚扰折磨) + -ment；invade = in-(进) + vade(走) → 闯进去(入侵/侵犯隐私)。","2026真题组：ab-(走偏) + use(用) = 滥用/霸凌；invade privacy(侵犯隐私) 与 online abuse & harassment(网暴骚扰)刚考过！"],["discriminate = dis-(分开) + crimin(分辨/判断，注意不是 crime 犯罪，同 crime 原义判决) + -ate → 把人分三六九等区别对待 → 歧视。","固定搭配：discriminate against sb.(歧视某人)，看到 against 立刻锁定“不公平区别对待”(-)。"],["privilege = privi(私人，同 private) + leg(法律，同 legal) → 专门给私人开的法律特例 → 特权、荣幸；equal(平等的) + -ity → 平等。","神级词源：private(私人) + legal(法律) = 凌驾于普通人之上的“特权(privilege)”！一次就记住拼写和意思。"],["welfare = well(好) + fare(过日子/行进) → 过得好 → 社会福利、福祉；well-being = well(健康良好) + being(存在状态) → 身心健康与幸福感。","民生高频词：两个词都以 well 开头，都是“让老百姓过得好(+)”，翻译写民生福祉、社科阅读讲幸福感全靠它俩！"],["livelihood = lively/life(生计生活) + -hood(状态，同 childhood 童年) → 养家糊口的生计；living standard = 生活水准。","翻译杀手锏：六级汉译英最爱考“改善民生/提高生活水平”，直接背 improve people's livelihood / living standards！"],["short(短缺不够) + -age(名词状态) → 短缺、不足；gap 原指墙或山谷之间的“缺口裂隙” → 差距、代沟(generation gap)。","搭配记：water/labor/nurse shortage(……短缺)；narrow/bridge the gap(缩小差距)，读写译通用高频词。"],["the + elderly(elder 年长的 + -ly，表一类人) → 老年人群体；life(生命) + span(跨度/长度) → 生命的长度(寿命)。","写作高级替身：写“老年人”别总写 old people，换 the elderly / senior citizens；“寿命延长”写 longer lifespan。"],["up(向上拉扯大) + bring(养育，同 bring up 抚养长大) + -ing → 从小把孩子拉扯大的过程 → 家庭教养、成长背景。","倒装即熟词：把 upbringing 倒过来就是初中短语 bring up(抚养)！看到 family upbringing = 家庭教养。"],["academy(学院/柏拉图学园) + -ic → 学术的、学业的；literacy = liter(文字字母，同 letter/literature 文学) + -acy → 识字读写能力、某领域素养。","新义必看：literacy 早就不仅是“扫盲识字”，六级常考 digital / financial / media literacy（数字/财商/媒介素养）！"],["absence = ab-(离开) + sence(存在，同 present 在场) → 不在场 → 缺席、旷课；某物不在场就是“缺乏”。","反义秒记：present(在场) ↔ absent(缺席) → absence；2026年6月阅读刚考了 school absences(学生旷课)！"],["institution = in-(建立) + stitut(立起，同 stand/constitute) + -ion → 立起来的正式机构(大学/银行/制度)；authority = author(创始人/权威) + -ity → 权威、复数常指“政府部门”。","复数防坑：local authorities 不是“当地作者”，而是“当地政府/主管部门”！institution 泛指学校、医院等正规机构。"],["urban = urb(城市，同 suburb 郊区：sub在下面+urb城市) + -an → 城市的；rural 来自拉丁语 rus(乡野田间) → 农村乡村的。","翻译必背黄金对子：urban and rural areas(城乡地区)！记 suburb(郊区) 就能锁死 urb=城市，剩下 rural 就是乡村。"],["diversity = di-(分开) + vers(转，同 reverse) + -ity → 朝不同方向各展风采(多样性)；universal = uni-(单一/全宇宙，同 universe) + -al → 全世界普遍通用的。","反义逻辑串记：di-(多方向分开) → diversity(多样)；uni-(合为一体) → universal(全人类普遍的，如 universal values)。"],["accommodate = ac-(去) + com-(共同) + mod(尺度/合适，同 mode) + -ate → 腾出合适空间去迎合 → 容纳、提供住宿、适应；名词 accommodation(住宿)。","听力+阅读双义：听力订酒店考 accommodation(住宿)；阅读里 accommodate diverse needs = “满足/适应不同需求”。"],["reserve = re-(往回) + serve(保存，同 preserve/conserve) → 提前留存下来(预订/保留)；fine 来自拉丁语 finis(结束→花钱了结官司) → 罚款。","熟词防坑：fine 作名词/动词 99% 是“罚款”(pay a fine / be fined)，绝对不是“很好”！reserve 记“提前留住座位/权利”。"],["people(人) + oriented(orient 东方/确定方向，过去分词“以……为导向”) → 把人当作核心方向的 → 以人为本的。","构词模板：X-oriented = “以 X 为导向的”，比如 exam-oriented(应试的)、people-oriented(以人为本的)，翻译和作文都能炫技！"],["sustain = sus-(在底下) + tain(托住，同 contain/maintain) + -able → 能长久托住不垮的(可持续的)；re-(再) + new(新) + -able → 能再变新的(可再生的)。","环保黄金双词：maintain(维持) → sustain(支撑持续) → sustainable development(可持续发展)；renewable energy(可再生能源)。"],["contaminate = con-(共同) + tamin(接触，同 contact 接触) + -ate → 脏东西沾染接触到干净物上(污染弄脏)；toxic = tox(弓箭毒药，希腊语 toxikon) + -ic → 有毒的。","串记：contact(接触) → contaminate(沾染污染，比 pollute 更偏指食物/水源被掺毒弄脏)；toxic(有毒的，也指有毒的人际关系)。"],["emission = e-(向外) + miss(送出，同 dismiss/transmit) + -ion → 往外排出去的气体(排放)；degradation = de-(向下) + grade(等级) + -ation → 等级往下掉(环境退化)。","词根秒破：e-(出) + miss(送) = 排放(carbon emissions 碳排放)；de-(下) + grade(等级) = 降级退化！"],["conserve = con-(全部) + serve(保存) → 省着用全留住(节约保护资源)；preserve = pre-(提前) + serve(保存) → 提前做好防护不让变质(保存/传承文化)。","三兄弟区分：reserve(预订保留)、conserve(节约能源/水)、preserve(保护传统/古迹/食物保鲜)，词根全都是 serve(保存)！"],["ecological = eco(家/生态，同 economy 管家的学问) + logy(学科) + -ical → 生态的；habitat = habit(居住，同 inhabit 栖居) + -at → 动植物常住的地方(栖息地)。","熟词联结：eco- = 生态环保；habit 原义“常待着的地方/习惯”，动物常待着的家园就是 habitat(栖息地)！"],["fatigue 来自法语/拉丁语 fatigare(一直赶着走到累垮) → 极度疲劳；nutrition = nutri(滋养，同 nurse 护士/nurture 养育) + -tion → 营养。","2026真题词：nurse(照顾滋养) → nutrition(营养)；driver fatigue(疲劳驾驶) 是 2026 年 6 月听力刚考过的高频词！"],["instant(瞬间/速溶的，如 instant noodles 方便面) + -aneous → 瞬间的、即时的；prompt(及时的/催促) + -ly → 迅速立即地。","生活秒记：方便面叫 instant noodles（开水一泡瞬间能吃），所以 instantaneous 就是“一瞬间秒回的”！"],["authentic 来自希腊语 authentikos(亲自做的、原装正版) → 地道真实的、正宗的；genuine 来自拉丁语 genuinus(天生血统纯正的，同 gene 基因) → 真正的、真诚的。","近义对子：旅游找“地道原装”本地菜叫 authentic，交朋友找“真诚不掺假”叫 genuine，均表强正向(+)。"],["at(在) + the expense(代价/花费，同 expensive 昂贵的) + of → 拿……当成本花掉 → 以牺牲……为代价。","读写译通杀短语：看见 expensive(昂贵的) 就知道 expense 是代价；写环保/健康类作文套 at the expense of... 直接加分！"],["take(拿) + ... + for granted(grant 赐予/理应给的) → 把它当成老天爷白送理所应当的 → 视作理所当然、不知珍惜。","负向警报：只要文章说人 take X for granted，紧接着必讲“忽略了它的珍贵”或“失去才后悔”(-)。"],["adapt = ad-(朝向) + apt(合适，同 aptitude 才能) → 改变自己去合适新环境(适应)；adjust = ad-(朝向) + just(正好对齐) → 微调对齐(调整、适应)。","铁律防混：adapt(中间是 a，记 alter 改变自己去适应) ≠ adopt(中间是 o，记 option 选择→采纳方案/收养孩子)！"],["rely = re-(回) + ly(绑在一起，同 ally 同盟) + on → 绑在别人身上依靠(依赖)；count(算数) + on → 把指望算在某人头上(指望、信赖)。","同义升级：靠得住 = rely on = count on = depend on；记住“你可以把我算上(You can count on me)”= 放心靠我！"],["keep(保持) + up(齐平向上) + with(和……) → 脚步始终跟别人齐平不掉队 → 跟上；消费上硬要和富人齐平就是“盲目攀比”。","防坑双义：keep up with technology = 跟上科技(+)；keep up with the Joneses / rich neighbors = 盲目攀比虚荣(-)！"],["put(放) + aside(到旁边一边) → ①把一部分钱/时间单独拨到一边存着；②把分歧烦恼先搁到一边不计较。","一动作两含义：往旁边拨钱/时间 = 攒钱留时间(save)；往旁边拨情绪/争执 = 搁置分歧(set aside)。"],["attach(贴上/系上，如邮件附件 attachment) + importance(重要性) + to → 给某事贴上“重要”标签 → 高度重视。","万能加分模板：作文里别只会写 pay attention to，换成 attach great importance to，阅卷老师一眼好感！"],["have + access(ac-去 + cess走 → 走进去的通道/权限) + to → 拥有通往……的渠道 → 能获得、能使用到。","社科/教育最高频：have access to education / clean water / the Internet = 能享受到/用上，注意 access 是不可数名词！"],["turn(翻转) + out(朝外亮出来) → 像把底牌翻出来给大家看 → 结果竟然是、事实证明。","反转信号词：听力与阅读里一听到/看到 It turns out that...，前面人们猜的往往是错的，后面的真相才是考点！"],["in the long run = 在长跑赛程里(从长远看)；ultimately = ultim(拉丁语“最后极限”，同 ultimate 终极的) + -ately → 归根结底、最终。","收官金句：短跑看眼前(in the short term)，长跑看远方(in the long run)；作文结尾写“从长远来看……”直接拉满格调！"]];
+
     const DAY_TITLES = {
       1: "Day 1（12.1）：阅读题干固定问法 + 选项「隐形否定与逻辑」壳子（看错一个整题全反！）",
       2: "Day 2（12.2）：【新增盲区包】听力长对话（Section A）必考短语陷阱 + 致命熟词僻义",
@@ -694,11 +834,14 @@
       zh: row[2],
       sign: row[3],
       enEx: row[4],
-      zhEx: row[5]
+      zhEx: row[5],
+      etym: (MEMORY[i] && MEMORY[i][0]) || '',
+      hook: (MEMORY[i] && MEMORY[i][1]) || ''
     }));
 
     let currentDay = 1;
     let viewMode = 'list';
+    let showMemory = true;
     let maskZh = false;
     let revealedSet = new Set();
     let cardIndex = 0;
@@ -706,9 +849,18 @@
     let isAutoPlaying = false;
     let playSession = 0;
     let starred = new Set();
+    let mastered = new Set();
     let deferredInstallPrompt = null;
     const wikiCache = new Map();
     const ipaByItemId = new Map();
+
+    // Active-recall quiz state
+    let quizQueue = [];
+    let quizIdx = 0;
+    let quizOptions = [];
+    let quizSelected = null;
+    let quizRight = 0;
+    let quizWrongItems = [];
 
     function applyTheme(isDark) {
       document.documentElement.classList.toggle('dark', isDark);
@@ -720,14 +872,19 @@
     try {
       const s = JSON.parse(localStorage.getItem('cet6_180_starred') || '[]');
       if (Array.isArray(s)) starred = new Set(s);
+      const mList = JSON.parse(localStorage.getItem('cet6_180_mastered') || '[]');
+      if (Array.isArray(mList)) mastered = new Set(mList);
       applyTheme(localStorage.getItem('cet6_theme') === 'dark');
       const savedDay = parseInt(localStorage.getItem('cet6_current_day') || '1', 10);
       if (savedDay >= 0 && savedDay <= 10) currentDay = savedDay;
       const savedView = localStorage.getItem('cet6_view_mode');
-      if (savedView === 'card' || savedView === 'list') viewMode = savedView;
+      if (savedView === 'card' || savedView === 'list' || savedView === 'quiz') viewMode = savedView;
+      const savedMem = localStorage.getItem('cet6_show_memory');
+      if (savedMem === '0') showMemory = false;
     } catch (e) {}
 
-    // Hide install button if already running as installed standalone App
+    document.getElementById('memToggleBtn').classList.toggle('active', showMemory);
+
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
     if (isStandalone) {
       document.getElementById('installBtn').style.display = 'none';
@@ -856,7 +1013,6 @@
       const clean = normalizePhrase(rawPart);
       const singleWord = extractSingleHeadword(clean);
 
-      // 0. Always try bundled/cached local human audio first when US + hosted mode (zero latency, works in China & offline)
       if (pref === 'hosted' && accent === 'us' && itemId) {
         const localUrl = `./audio/w_${itemId}_${partIdx}.mp3`;
         setStatus(`🎙️ ${clean} — [真人词典音频]`);
@@ -878,7 +1034,6 @@
         if (singleWord) candidates.push({ type: 'wiki', label: 'Wiktionary 真人' });
         candidates.push({ type: 'url', url: youdaoUrl, label: `有道词典 (${accent.toUpperCase()})` });
       } else {
-        // Domestic-friendly default fallback: Youdao first (works without VPN), then Wiktionary
         candidates.push({ type: 'url', url: youdaoUrl, label: `有道词典 (${accent.toUpperCase()})` });
         if (singleWord) {
           wikiPromise = fetchWiktionary(singleWord);
@@ -927,7 +1082,6 @@
         if (localOk) return true;
       }
 
-      // Domestic-friendly sentence TTS via Youdao first
       const youdaoUrl = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(sentence)}&type=${accent === 'uk' ? 1 : 2}`;
       setStatus('🎧 正在朗读例句 — [有道原声]');
       const ydOk = await playAudioUrl(youdaoUrl, rate, sessionToken, 5000);
@@ -963,7 +1117,9 @@
         return VOCAB.filter(v =>
           v.rawWord.toLowerCase().includes(q) ||
           v.zh.toLowerCase().includes(q) ||
-          v.enEx.toLowerCase().includes(q)
+          v.enEx.toLowerCase().includes(q) ||
+          v.etym.toLowerCase().includes(q) ||
+          v.hook.toLowerCase().includes(q)
         );
       }
       if (currentDay === 0) return VOCAB.filter(v => starred.has(v.id));
@@ -978,6 +1134,9 @@
         setStatus('⏹ 已停止连播');
         renderContent();
         return;
+      }
+      if (viewMode === 'quiz') {
+        viewMode = 'list';
       }
       const list = getVisibleItems();
       if (!list.length) return;
@@ -1014,11 +1173,68 @@
       document.getElementById('autoPlayBtn').textContent = isAutoPlaying ? '⏹ 停止连播' : '▶ 连播本组';
     }
 
-    function toggleStar(id) {
-      if (starred.has(id)) starred.delete(id);
-      else starred.add(id);
+    function saveStars() {
       try { localStorage.setItem('cet6_180_starred', JSON.stringify(Array.from(starred))); } catch (e) {}
+    }
+    function saveMastered() {
+      try { localStorage.setItem('cet6_180_mastered', JSON.stringify(Array.from(mastered))); } catch (e) {}
+    }
+
+    function toggleStar(id, rerender = true) {
+      if (starred.has(id)) starred.delete(id);
+      else {
+        starred.add(id);
+        mastered.delete(id);
+        saveMastered();
+      }
+      saveStars();
       renderTabs();
+      if (rerender) renderContent();
+    }
+
+    function markMastered(id) {
+      mastered.add(id);
+      starred.delete(id);
+      saveMastered();
+      saveStars();
+      renderTabs();
+    }
+
+    function markNeedReview(id) {
+      starred.add(id);
+      mastered.delete(id);
+      saveMastered();
+      saveStars();
+      renderTabs();
+    }
+
+    function shuffleArr(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function buildQuizChoices(targetItem) {
+      const others = shuffleArr(VOCAB.filter(v => v.id !== targetItem.id)).slice(0, 3);
+      return shuffleArr([targetItem, ...others]);
+    }
+
+    function startQuiz(customList = null) {
+      stopAllAudio();
+      const base = customList || getVisibleItems();
+      quizQueue = shuffleArr(base);
+      quizIdx = 0;
+      quizSelected = null;
+      quizRight = 0;
+      quizWrongItems = [];
+      if (quizQueue.length) {
+        quizOptions = buildQuizChoices(quizQueue[0]);
+      } else {
+        quizOptions = [];
+      }
       renderContent();
     }
 
@@ -1030,7 +1246,8 @@
       cardIndex = 0;
       try { localStorage.setItem('cet6_current_day', String(d)); } catch (e) {}
       renderTabs();
-      renderContent();
+      if (viewMode === 'quiz') startQuiz();
+      else renderContent();
     }
 
     function renderTabs() {
@@ -1042,7 +1259,8 @@
         b.type = 'button';
         const isAct = currentDay === d && !searchQuery;
         b.className = 'btn ' + (isAct ? 'active' : '');
-        b.textContent = `Day ${d}`;
+        const dayMastered = VOCAB.filter(v => v.day === d && mastered.has(v.id)).length;
+        b.textContent = dayMastered > 0 ? `Day ${d} (${dayMastered}/18)` : `Day ${d}`;
         b.title = DAY_TITLES[d] || '';
         b.onclick = () => selectDay(d);
         el.appendChild(b);
@@ -1062,7 +1280,7 @@
       }
 
       document.getElementById('dayBanner').textContent = searchQuery
-        ? `🔍 搜索结果（共 ${getVisibleItems().length} 条）`
+        ? `🔍 搜索结果（共 ${getVisibleItems().length} 条，支持搜词根/助记）`
         : (DAY_TITLES[currentDay] || '');
     }
 
@@ -1072,15 +1290,33 @@
       return '';
     }
 
+    function renderMemoryBoxHtml(item, isMasked) {
+      if (!item.etym && !item.hook) return '';
+      return `
+        <div class="mem-box ${isMasked ? 'masked' : ''}" title="${isMasked ? '点击显影词源与助记' : ''}">
+          <div class="mem-line">
+            <span class="mem-tag mem-tag-etym">🧬 词源</span>
+            <span class="mem-text">${item.etym}</span>
+          </div>
+          <div class="mem-line">
+            <span class="mem-tag mem-tag-hook">💡 助记</span>
+            <span class="mem-text">${item.hook}</span>
+          </div>
+        </div>
+      `;
+    }
+
     function renderContent(activeItemId = null) {
       const area = document.getElementById('contentArea');
       const list = getVisibleItems();
 
       document.getElementById('viewListBtn').classList.toggle('active', viewMode === 'list');
       document.getElementById('viewCardBtn').classList.toggle('active', viewMode === 'card');
+      document.getElementById('viewQuizBtn').classList.toggle('active', viewMode === 'quiz');
+      document.getElementById('memToggleBtn').classList.toggle('active', showMemory);
 
       if (!list.length) {
-        area.innerHTML = '<div class="panel" style="text-align:center;padding:36px 16px;color:var(--muted);">暂无匹配词条（学习时点 ☆ 即可把难词加入生词本集中复习）</div>';
+        area.innerHTML = '<div class="panel" style="text-align:center;padding:36px 16px;color:var(--muted);">暂无匹配词条（学习时点 ☆ 或在闪卡点「还不熟」即可加入生词本集中复习）</div>';
         return;
       }
 
@@ -1090,24 +1326,27 @@
         list.forEach((item) => {
           const isMasked = maskZh && !revealedSet.has(item.id);
           const isStar = starred.has(item.id);
+          const isMast = mastered.has(item.id);
           const ipa = ipaByItemId.get(item.id) || '';
           const row = document.createElement('div');
           row.className = 'vocab-row' + (activeItemId === item.id ? ' active-row' : '');
           const chipsHtml = item.parts.map((p, pi) =>
             `<button type="button" class="word-chip" data-part="${pi}" title="点击播放词典真人发音">🔊 ${p}</button>`
           ).join('');
+          const memHtml = showMemory ? renderMemoryBoxHtml(item, isMasked) : '';
           row.innerHTML = `
-            <div class="idx-num">#${item.id}</div>
-            <div>
+            <div class="idx-num">#${item.id} ${isMast ? '<span class="mastered-badge">已掌握</span>' : ''}</div>
+            <div class="word-col">
               <div class="word-chips">${chipsHtml} ${renderSignBadge(item.sign)}</div>
               <div id="ipa-${item.id}" class="ipa">${ipa}</div>
             </div>
-            <div class="zh-meaning ${isMasked ? 'masked' : ''}" title="${isMasked ? '点击显影中文' : ''}">${item.zh}</div>
+            <div class="zh-meaning ${isMasked ? 'masked' : ''}" title="${isMasked ? '点击显影中文与词源' : ''}">${item.zh}</div>
             <div class="ex-box">
               <div class="ex-en" title="点击朗读整句例句">🎧 <span>${item.enEx}</span></div>
               <div class="ex-zh ${isMasked ? 'masked' : ''}">${item.zhEx}</div>
             </div>
             <button type="button" class="star-btn ${isStar ? 'starred' : ''}" title="加入/移出生词本">${isStar ? '★' : '☆'}</button>
+            ${memHtml}
           `;
           row.querySelectorAll('.word-chip').forEach((btn) => {
             const pi = parseInt(btn.dataset.part, 10);
@@ -1115,7 +1354,7 @@
           });
           row.querySelector('.ex-en').onclick = () => handleClickSentence(item.enEx, item.id);
           row.querySelector('.star-btn').onclick = () => toggleStar(item.id);
-          row.querySelectorAll('.zh-meaning, .ex-zh').forEach((el) => {
+          row.querySelectorAll('.zh-meaning, .ex-zh, .mem-box').forEach((el) => {
             el.onclick = () => {
               if (!maskZh) return;
               if (revealedSet.has(item.id)) revealedSet.delete(item.id);
@@ -1127,11 +1366,12 @@
         });
         area.innerHTML = '';
         area.appendChild(wrap);
-      } else {
+      } else if (viewMode === 'card') {
         if (cardIndex >= list.length) cardIndex = 0;
         const item = list[cardIndex];
         const isMasked = maskZh && !revealedSet.has(item.id);
         const isStar = starred.has(item.id);
+        const isMast = mastered.has(item.id);
         const ipa = ipaByItemId.get(item.id) || '';
         const chipsHtml = item.parts.map((p, pi) =>
           `<button type="button" class="word-chip fc-word-chip" data-part="${pi}">🔊 ${p}</button>`
@@ -1139,22 +1379,27 @@
         area.innerHTML = `
           <div id="flashcardBox" class="flashcard">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px;">
-              <span class="idx-num">#${item.id} · 进度 ${cardIndex + 1} / ${list.length} ${renderSignBadge(item.sign)}</span>
+              <span class="idx-num">#${item.id} · 进度 ${cardIndex + 1} / ${list.length} ${renderSignBadge(item.sign)} ${isMast ? '<span class="mastered-badge">已掌握</span>' : ''}</span>
               <button type="button" id="fcStar" class="btn">${isStar ? '★ 已收藏' : '☆ 收藏'} <span class="kbd">F</span></button>
             </div>
             <div class="word-chips">${chipsHtml}</div>
             <div id="ipa-${item.id}" class="ipa" style="margin-top:6px;">${ipa}</div>
             <div id="fcMeaning" class="fc-meaning ${isMasked ? 'masked' : ''}">${item.zh}</div>
-            <div style="padding:10px 0;">
+            ${renderMemoryBoxHtml(item, isMasked)}
+            <div style="padding:12px 0 4px;">
               <div id="fcEx" class="ex-en" style="font-size:15.5px;">🎧 <span>${item.enEx}</span> <span class="kbd">S</span></div>
               <div class="ex-zh ${isMasked ? 'masked' : ''}" style="font-size:13.5px;margin-top:6px;">${item.zhEx}</div>
+            </div>
+            <div class="fc-recall-bar">
+              <button type="button" id="fcUnsure" class="btn btn-neg">😅 还不熟（标星+下一词）</button>
+              <button type="button" id="fcKnow" class="btn btn-pos">✅ 记住了（下一词）</button>
             </div>
             <div class="fc-nav">
               <button type="button" id="fcPrev" class="btn">← 上一词 <span class="kbd">←</span></button>
               <button type="button" id="fcReplay" class="btn">🔊 重读 <span class="kbd">Space</span></button>
               <button type="button" id="fcNext" class="btn active">下一词 → <span class="kbd">→</span></button>
             </div>
-            <div class="fc-swipe-hint">💡 手机上左右滑动卡片可快速切换上一词 / 下一词</div>
+            <div class="fc-swipe-hint">💡 左右滑卡片切词 · 点「🎯 速记小测」可刷 4 选 1 强化记忆</div>
           </div>
         `;
         area.querySelectorAll('.word-chip').forEach((btn) => {
@@ -1163,12 +1408,14 @@
         });
         document.getElementById('fcEx').onclick = () => handleClickSentence(item.enEx, item.id);
         document.getElementById('fcStar').onclick = () => toggleStar(item.id);
-        document.getElementById('fcMeaning').onclick = () => {
-          if (!maskZh) return;
-          if (revealedSet.has(item.id)) revealedSet.delete(item.id);
-          else revealedSet.add(item.id);
-          renderContent();
-        };
+        area.querySelectorAll('#fcMeaning, .mem-box, .ex-zh').forEach((el) => {
+          el.onclick = () => {
+            if (!maskZh) return;
+            if (revealedSet.has(item.id)) revealedSet.delete(item.id);
+            else revealedSet.add(item.id);
+            renderContent();
+          };
+        });
         const goPrev = () => {
           cardIndex = (cardIndex - 1 + list.length) % list.length;
           renderContent();
@@ -1182,8 +1429,27 @@
         document.getElementById('fcPrev').onclick = goPrev;
         document.getElementById('fcNext').onclick = goNext;
         document.getElementById('fcReplay').onclick = () => handleClickPart(item.parts[0], item.id, 0);
+        document.getElementById('fcUnsure').onclick = () => {
+          markNeedReview(item.id);
+          const nextList = getVisibleItems();
+          if (!nextList.length) { renderContent(); return; }
+          cardIndex = (cardIndex + 1) % nextList.length;
+          renderContent();
+          handleClickPart(nextList[cardIndex].parts[0], nextList[cardIndex].id, 0);
+        };
+        document.getElementById('fcKnow').onclick = () => {
+          markMastered(item.id);
+          const nextList = getVisibleItems();
+          if (!nextList.length) { renderContent(); return; }
+          if (currentDay === 0) {
+            if (cardIndex >= nextList.length) cardIndex = 0;
+          } else {
+            cardIndex = (cardIndex + 1) % nextList.length;
+          }
+          renderContent();
+          handleClickPart(nextList[cardIndex].parts[0], nextList[cardIndex].id, 0);
+        };
 
-        // Mobile touch swipe support on flashcard
         const box = document.getElementById('flashcardBox');
         let sx = 0, sy = 0;
         box.addEventListener('touchstart', (e) => {
@@ -1202,6 +1468,145 @@
             else goPrev();
           }
         }, { passive: true });
+      } else {
+        // Active-recall Quiz Mode
+        if (!quizQueue.length) {
+          quizQueue = shuffleArr(list);
+          quizIdx = 0;
+          quizSelected = null;
+          quizRight = 0;
+          quizWrongItems = [];
+          quizOptions = quizQueue.length ? buildQuizChoices(quizQueue[0]) : [];
+        }
+
+        if (quizIdx >= quizQueue.length) {
+          const total = quizQueue.length;
+          const pct = Math.round((quizRight / total) * 100);
+          const wrongListHtml = quizWrongItems.length
+            ? `<div style="margin-top:14px;text-align:left;display:flex;flex-direction:column;gap:8px;">
+                <div style="font-size:13.5px;font-weight:700;color:var(--neg-fg);">📌 本轮易错词（已自动帮你加入 ★ 生词本）：</div>
+                ${quizWrongItems.map(w => `
+                  <div class="mem-box" style="margin:0;">
+                    <div style="font-weight:700;font-size:14px;">${w.rawWord} — ${w.zh}</div>
+                    <div class="mem-line"><span class="mem-tag mem-tag-etym">🧬 词源</span><span class="mem-text">${w.etym}</span></div>
+                    <div class="mem-line"><span class="mem-tag mem-tag-hook">💡 助记</span><span class="mem-text">${w.hook}</span></div>
+                  </div>
+                `).join('')}
+              </div>`
+            : `<div style="margin-top:10px;color:var(--pos-fg);font-weight:700;">🎉 全部答对！这组已经牢牢记住了！</div>`;
+
+          area.innerHTML = `
+            <div class="quiz-card" style="text-align:center;">
+              <div style="font-size:20px;font-weight:800;">🎯 本轮速记小测完成！</div>
+              <div style="font-size:32px;font-weight:800;color:var(--primary);margin:10px 0;">${quizRight} / ${total} <span style="font-size:16px;color:var(--muted);">(${pct}%)</span></div>
+              ${wrongListHtml}
+              <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:18px;">
+                ${quizWrongItems.length ? `<button type="button" id="quizRetryWrong" class="btn btn-neg">🔁 只重测这 ${quizWrongItems.length} 个错词</button>` : ''}
+                <button type="button" id="quizRestart" class="btn active">🔄 再刷一遍本组</button>
+                <button type="button" id="quizBackList" class="btn">📋 返回全表</button>
+              </div>
+            </div>
+          `;
+          document.getElementById('quizRetryWrong')?.addEventListener('click', () => startQuiz(quizWrongItems));
+          document.getElementById('quizRestart').onclick = () => startQuiz();
+          document.getElementById('quizBackList').onclick = () => {
+            viewMode = 'list';
+            try { localStorage.setItem('cet6_view_mode', 'list'); } catch (e) {}
+            renderContent();
+          };
+          return;
+        }
+
+        const item = quizQueue[quizIdx];
+        const pct = Math.round((quizIdx / quizQueue.length) * 100);
+        const chipsHtml = item.parts.map((p, pi) =>
+          `<button type="button" class="word-chip fc-word-chip" data-part="${pi}">🔊 ${p}</button>`
+        ).join('');
+        const isAnswered = quizSelected !== null;
+        const isCorrect = isAnswered && quizSelected === item.id;
+        const isStar = starred.has(item.id);
+
+        const optsHtml = quizOptions.map((opt, idx) => {
+          let cls = 'quiz-opt';
+          if (isAnswered) {
+            if (opt.id === item.id) cls += ' correct';
+            else if (opt.id === quizSelected) cls += ' wrong';
+          }
+          const letter = ['A', 'B', 'C', 'D'][idx];
+          return `<button type="button" class="${cls}" data-opt-id="${opt.id}" ${isAnswered ? 'disabled' : ''}>${letter}. ${opt.zh}</button>`;
+        }).join('');
+
+        const feedbackHtml = isAnswered ? `
+          <div class="quiz-feedback">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span style="font-weight:800;font-size:15px;color:${isCorrect ? 'var(--pos-fg)' : 'var(--neg-fg)'};">
+                ${isCorrect ? '✅ 答对了！顺便扫一眼词源加深长期记忆：' : '❌ 记岔啦！看下面的词源拆解立刻记住（已自动标星）：'}
+              </span>
+              <button type="button" id="qStarBtn" class="btn" style="padding:5px 10px;font-size:12.5px;">${isStar ? '★ 已在生词本' : '☆ 加入生词本'}</button>
+            </div>
+            ${renderMemoryBoxHtml(item, false)}
+            <div style="padding:4px 2px;">
+              <div id="qEx" class="ex-en" style="font-size:14.5px;">🎧 <span>${item.enEx}</span></div>
+              <div class="ex-zh">${item.zhEx}</div>
+            </div>
+            <button type="button" id="qNextBtn" class="btn active" style="padding:11px;font-size:15px;">
+              ${quizIdx + 1 < quizQueue.length ? '下一题 →' : '查看本轮成绩 →'}
+            </button>
+          </div>
+        ` : '';
+
+        area.innerHTML = `
+          <div class="quiz-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <span class="idx-num">🎯 速记小测 · 第 ${quizIdx + 1} / ${quizQueue.length} 题（已答对 ${quizRight}）</span>
+              <button type="button" id="qShuffleBtn" class="btn" style="padding:4px 9px;font-size:12px;">🔀 重抽</button>
+            </div>
+            <div class="quiz-progress-bar"><div class="quiz-progress-fill" style="width:${pct}%;"></div></div>
+            <div class="word-chips">${chipsHtml} ${renderSignBadge(item.sign)}</div>
+            <div style="font-size:12.5px;color:var(--muted);margin-top:6px;">点上方单词听真人发音，选出最准确的中文释义：</div>
+            <div class="quiz-options">${optsHtml}</div>
+            ${feedbackHtml}
+          </div>
+        `;
+
+        area.querySelectorAll('.word-chip').forEach((btn) => {
+          const pi = parseInt(btn.dataset.part, 10);
+          btn.onclick = () => handleClickPart(item.parts[pi], item.id, pi);
+        });
+        document.getElementById('qShuffleBtn').onclick = () => startQuiz();
+
+        area.querySelectorAll('.quiz-opt').forEach((btn) => {
+          btn.onclick = () => {
+            if (quizSelected !== null) return;
+            const picked = parseInt(btn.dataset.optId, 10);
+            quizSelected = picked;
+            if (picked === item.id) {
+              quizRight++;
+              markMastered(item.id);
+            } else {
+              if (!quizWrongItems.some(w => w.id === item.id)) quizWrongItems.push(item);
+              markNeedReview(item.id);
+            }
+            renderContent();
+          };
+        });
+
+        document.getElementById('qStarBtn')?.addEventListener('click', () => {
+          toggleStar(item.id, false);
+          renderContent();
+        });
+        document.getElementById('qEx')?.addEventListener('click', () => handleClickSentence(item.enEx, item.id));
+        document.getElementById('qNextBtn')?.addEventListener('click', () => {
+          quizIdx++;
+          quizSelected = null;
+          if (quizIdx < quizQueue.length) {
+            quizOptions = buildQuizChoices(quizQueue[quizIdx]);
+            renderContent();
+            handleClickPart(quizQueue[quizIdx].parts[0], quizQueue[quizIdx].id, 0);
+          } else {
+            renderContent();
+          }
+        });
       }
     }
 
@@ -1215,6 +1620,17 @@
       try { localStorage.setItem('cet6_view_mode', 'card'); } catch (e) {}
       renderContent();
     };
+    document.getElementById('viewQuizBtn').onclick = () => {
+      viewMode = 'quiz';
+      try { localStorage.setItem('cet6_view_mode', 'quiz'); } catch (e) {}
+      startQuiz();
+      if (quizQueue.length) handleClickPart(quizQueue[0].parts[0], quizQueue[0].id, 0);
+    };
+    document.getElementById('memToggleBtn').onclick = () => {
+      showMemory = !showMemory;
+      try { localStorage.setItem('cet6_show_memory', showMemory ? '1' : '0'); } catch (e) {}
+      renderContent();
+    };
     document.getElementById('maskBtn').onclick = () => {
       maskZh = !maskZh;
       revealedSet.clear();
@@ -1226,7 +1642,8 @@
       searchQuery = e.target.value;
       cardIndex = 0;
       renderTabs();
-      renderContent();
+      if (viewMode === 'quiz') startQuiz();
+      else renderContent();
     };
     document.getElementById('autoPlayBtn').onclick = toggleAutoPlay;
 
@@ -1269,7 +1686,7 @@
       const raw = document.getElementById('syncCodeInput').value.trim();
       const nums = (raw.replace(/^CET6:/i, '').match(/\d+/g) || []).map(Number).filter(n => n >= 1 && n <= 180);
       nums.forEach(n => starred.add(n));
-      try { localStorage.setItem('cet6_180_starred', JSON.stringify(Array.from(starred))); } catch (e) {}
+      saveStars();
       renderTabs();
       renderContent();
       setStatus('✅ 已导入并合并生词本（当前共 ' + starred.size + ' 个生词）');
@@ -1280,9 +1697,10 @@
       try { localStorage.setItem('cet6_theme', isDark ? 'dark' : 'light'); } catch (e) {}
     };
 
-    // Register Service Worker & offline audio cache trigger
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker.register('./sw.js').then((reg) => {
+        reg.update().catch(() => {});
+      }).catch(() => {});
       navigator.serviceWorker.addEventListener('message', (event) => {
         const d = event.data || {};
         if (d.type === 'CACHE_AUDIO_PROGRESS') {
@@ -1318,15 +1736,16 @@
 
     window.addEventListener('keydown', (e) => {
       if (document.activeElement === document.getElementById('searchInput') || document.activeElement === document.getElementById('syncCodeInput')) return;
-      if (viewMode !== 'card') return;
-      const list = getVisibleItems();
-      if (!list.length) return;
-      const item = list[cardIndex];
-      if (e.code === 'Space') { e.preventDefault(); handleClickPart(item.parts[0], item.id, 0); }
-      else if (e.key === 'ArrowRight') { document.getElementById('fcNext')?.click(); }
-      else if (e.key === 'ArrowLeft') { document.getElementById('fcPrev')?.click(); }
-      else if (e.key.toLowerCase() === 's') { handleClickSentence(item.enEx, item.id); }
-      else if (e.key.toLowerCase() === 'f') { toggleStar(item.id); }
+      if (viewMode === 'card') {
+        const list = getVisibleItems();
+        if (!list.length) return;
+        const item = list[cardIndex];
+        if (e.code === 'Space') { e.preventDefault(); handleClickPart(item.parts[0], item.id, 0); }
+        else if (e.key === 'ArrowRight') { document.getElementById('fcNext')?.click(); }
+        else if (e.key === 'ArrowLeft') { document.getElementById('fcPrev')?.click(); }
+        else if (e.key.toLowerCase() === 's') { handleClickSentence(item.enEx, item.id); }
+        else if (e.key.toLowerCase() === 'f') { toggleStar(item.id); }
+      }
     });
 
     renderTabs();

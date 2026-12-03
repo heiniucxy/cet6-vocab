@@ -1,4 +1,4 @@
-const APP_CACHE = 'cet6-app-v1';
+const APP_CACHE = 'cet6-app-v2';
 const AUDIO_CACHE = 'cet6-audio-v1';
 const APP_SHELL = [
   './',
